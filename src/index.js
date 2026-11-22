@@ -51,7 +51,7 @@ async function main() {
   });
 
   // Read the font data
-  const LETTER = "家";
+  const LETTER = "B";
   const glyph = font.charToGlyph(LETTER);
   const curves = convertCommandsToCurves(glyph.path.commands);
   const { xMin = 0, xMax = 0, yMin = 0, yMax = 0 } = glyph;
@@ -223,9 +223,7 @@ async function main() {
 main();
 
 async function fetchFont() {
-  const res = await fetch(
-    "fonts/NotoSerifSC/NotoSerifSC-VariableFont_wght.ttf",
-  );
+  const res = await fetch("fonts/JetBrainsMono/JetBrainsMono-Regular.ttf");
   const buf = await res.arrayBuffer();
   const font = parse(buf);
   return font;
