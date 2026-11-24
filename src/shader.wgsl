@@ -2,11 +2,6 @@ struct VertexInput {
   @location(0) position: vec2f,
 }
 
-struct VertexOutput {
-  @builtin(position) position: vec4f,
-  @location(0) glyphPos: vec2f,
-}
-
 struct Uniforms {
   transform: mat4x4<f32>,
 }
@@ -17,15 +12,39 @@ struct Curve {
   p2: vec2f,
 }
 
+struct GlyphPos {
+  proj: mat4x4<f32>,
+}
+
+struct GlyphCurve {
+  curveIndex: u32,
+  curveCount: u32,
+}
+
+struct VertexOutput {
+  @builtin(position) position: vec4f,
+  @location(0) glyphPos: vec2f,
+  @location(1) @interpolate(flat) curveIndex: u32,
+  @location(2) @interpolate(flat) curveCount: u32,
+}
+
 @group(0) @binding(0) var<uniform> uniforms: Uniforms;
 @group(0) @binding(1) var<storage, read> curves: array<Curve>;
+@group(0) @binding(2) var<storage, read> glyphs: array<GlyphPos>;
+@group(0) @binding(3) var<storage, read> glyphCurves: array<GlyphCurve>;
 
 @vertex fn vs(
+  @builtin(instance_index) instanceIdx : u32,
   input: VertexInput
 ) -> VertexOutput {
   var output: VertexOutput;
-  output.position = uniforms.transform * vec4f(input.position, 0.0, 1.0);
-  output.glyphPos = input.position;
+  let glyph = glyphs[instanceIdx];
+  let glyphCurve = glyphCurves[instanceIdx];
+  let glyphPos = glyph.proj * vec4f(input.position, 0.0, 1.0);
+  output.position = uniforms.transform * glyphPos;
+  output.glyphPos = vec2f(glyphPos.x, glyphPos.y);
+  output.curveIndex = glyphCurve.curveIndex;
+  output.curveCount = glyphCurve.curveCount;
   return output;
 }
 
@@ -34,13 +53,11 @@ fn computeX(x0: f32, x1: f32, x2: f32, t: f32) -> f32 {
 }
 
 @fragment fn fs(output: VertexOutput) -> @location(0) vec4f {
-  let curveCount = arrayLength(&curves);
-
   let pos = output.glyphPos.xy;
 
   var winding = 0;
 
-  for (var i = 0u; i < curveCount; i++) {
+  for (var i = output.curveIndex; i < output.curveIndex + output.curveCount; i++) {
     let curve = curves[i];
     // offset by pos to compute
     // everything relative to the current point

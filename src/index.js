@@ -60,13 +60,13 @@ async function main() {
   // biome-ignore format: preserve layout
   const vertexArray = new Float32Array([
     // quad
-    xMin, yMax,
-    xMin, yMin,
-    xMax, yMin,
+    0.0, 1.0,
+    0.0, 0.0,
+    1.0, 0.0,
 
-    xMax, yMin,
-    xMax, yMax,
-    xMin, yMax,
+    1.0, 0.0,
+    1.0, 1.0,
+    0.0, 1.0,
   ])
 
   const vertexBuffer = device.createBuffer({
@@ -81,15 +81,7 @@ async function main() {
   const viewHeight = glyphH * 1.5;
   const viewWidth = (viewHeight * canvas.width) / canvas.height;
 
-  const transform = mat4.ortho(
-    centerX - viewWidth / 2,
-    centerX + viewWidth / 2,
-    centerY - viewHeight / 2,
-    centerY + viewHeight / 2,
-    -1,
-    1,
-  );
-
+  const transform = mat4.identity();
   handlePanZoom(canvas, transform);
 
   const uniformBuffer = device.createBuffer({
@@ -114,6 +106,47 @@ async function main() {
   });
   device.queue.writeBuffer(curveBuffer, 0, curveData);
 
+  const SIZE_MAT_4x4 = 16;
+  const COUNT = 1; // TODO: update
+  const glyphPosData = new Float32Array(SIZE_MAT_4x4 * COUNT);
+  for (let i = 0; i < COUNT; i++) {
+    const ortho = mat4.ortho(
+      centerX - viewWidth / 2,
+      centerX + viewWidth / 2,
+      centerY - viewHeight / 2,
+      centerY + viewHeight / 2,
+      -1,
+      1,
+    );
+    // invert the ortho, since we want
+    // to get from clip space to screen space
+    const proj = mat4.inverse(ortho);
+    // [-1, -1] to [0, 1] for x and y
+    mat4.translate(proj, [0.5, 0.5, 0.0], proj);
+    mat4.scale(proj, [0.5, 0.5, 0.5], proj);
+    // TODO: flip y?
+    glyphPosData.set(proj, i * SIZE_MAT_4x4);
+  }
+  const glyphPosBuffer = device.createBuffer({
+    size: glyphPosData.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(glyphPosBuffer, 0, glyphPosData);
+
+  const SIZE_CURVE = 2; // see struct GlyphCurve
+  const glyphCurveData = new Uint32Array(SIZE_CURVE * COUNT);
+  for (let i = 0; i < COUNT; i++) {
+    // TODO: coordinate with main curve buffer
+    // to ensure writes happen to the correct place
+    glyphCurveData.set([0, curves.length], 0);
+  }
+
+  const glyphCurvesBuffer = device.createBuffer({
+    size: glyphCurveData.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(glyphCurvesBuffer, 0, glyphCurveData);
+
   const module = device.createShaderModule({
     label: "main module",
     code: shaderCode,
@@ -128,8 +161,21 @@ async function main() {
         buffer: { type: "uniform" },
       },
       {
+        // curves
         binding: 1,
         visibility: GPUShaderStage.FRAGMENT,
+        buffer: { type: "read-only-storage" },
+      },
+      {
+        // GlyphPos
+        binding: 2,
+        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+        buffer: { type: "read-only-storage" },
+      },
+      {
+        // GlyphCurve
+        binding: 3,
+        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
         buffer: { type: "read-only-storage" },
       },
     ],
@@ -149,6 +195,18 @@ async function main() {
         binding: 1,
         resource: {
           buffer: curveBuffer,
+        },
+      },
+      {
+        binding: 2,
+        resource: {
+          buffer: glyphPosBuffer,
+        },
+      },
+      {
+        binding: 3,
+        resource: {
+          buffer: glyphCurvesBuffer,
         },
       },
     ],
