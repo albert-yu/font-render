@@ -60,13 +60,13 @@ async function main() {
   // biome-ignore format: preserve layout
   const vertexArray = new Float32Array([
     // quad
-    0.0, 1.0,
-    0.0, 0.0,
-    1.0, 0.0,
+    -1.0,  1.0,
+    -1.0, -1.0,
+     1.0, -1.0,
 
-    1.0, 0.0,
-    1.0, 1.0,
-    0.0, 1.0,
+     1.0, -1.0,
+     1.0,  1.0,
+    -1.0,  1.0,
   ])
 
   const vertexBuffer = device.createBuffer({
@@ -74,12 +74,6 @@ async function main() {
     usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
   });
   device.queue.writeBuffer(vertexBuffer, 0, vertexArray);
-
-  const glyphH = yMax - yMin;
-  const centerX = (xMin + xMax) / 2;
-  const centerY = (yMin + yMax) / 2;
-  const viewHeight = glyphH * 1.5;
-  const viewWidth = (viewHeight * canvas.width) / canvas.height;
 
   const transform = mat4.identity();
   handlePanZoom(canvas, transform);
@@ -110,6 +104,12 @@ async function main() {
   const COUNT = 1; // TODO: update
   const glyphPosData = new Float32Array(SIZE_MAT_4x4 * COUNT);
   for (let i = 0; i < COUNT; i++) {
+    const glyphH = yMax - yMin;
+    const centerX = (xMin + xMax) / 2;
+    const centerY = (yMin + yMax) / 2;
+    const viewHeight = glyphH * 1.5;
+    const viewWidth = (viewHeight * canvas.width) / canvas.height;
+
     const ortho = mat4.ortho(
       centerX - viewWidth / 2,
       centerX + viewWidth / 2,
@@ -121,10 +121,6 @@ async function main() {
     // invert the ortho, since we want
     // to get from clip space to screen space
     const proj = mat4.inverse(ortho);
-    // [-1, -1] to [0, 1] for x and y
-    mat4.translate(proj, [0.5, 0.5, 0.0], proj);
-    mat4.scale(proj, [0.5, 0.5, 0.5], proj);
-    // TODO: flip y?
     glyphPosData.set(proj, i * SIZE_MAT_4x4);
   }
   const glyphPosBuffer = device.createBuffer({

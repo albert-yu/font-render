@@ -40,8 +40,9 @@ struct VertexOutput {
   var output: VertexOutput;
   let glyph = glyphs[instanceIdx];
   let glyphCurve = glyphCurves[instanceIdx];
-  let glyphPos = glyph.proj * vec4f(input.position, 0.0, 1.0);
-  output.position = uniforms.transform * glyphPos;
+  let pos = vec4f(input.position, 0.0, 1.0);
+  let glyphPos = glyph.proj * pos;
+  output.position = uniforms.transform * pos;
   output.glyphPos = vec2f(glyphPos.x, glyphPos.y);
   output.curveIndex = glyphCurve.curveIndex;
   output.curveCount = glyphCurve.curveCount;
