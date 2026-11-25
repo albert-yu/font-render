@@ -138,7 +138,7 @@ async function main() {
   for (let i = 0; i < COUNT; i++) {
     // TODO: coordinate with main curve buffer
     // to ensure writes happen to the correct place
-    glyphCurveData.set([0, curves.length], 0);
+    glyphCurveData.set([i, curves.length], i * SIZE_CURVE);
   }
 
   const glyphCurvesBuffer = device.createBuffer({
