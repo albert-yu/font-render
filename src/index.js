@@ -362,7 +362,7 @@ function handlePanZoom(canvas, transform) {
       const dy = -e.deltaY;
       const ZOOM_SPEED = 0.01;
 
-      const dk = Math.pow(2, dy * ZOOM_SPEED);
+      const dk = 2 ** (dy * ZOOM_SPEED);
 
       const scale = mat4.scaling([dk, dk, 1]);
 
