@@ -11,6 +11,8 @@ import shaderCode from "./shader.wgsl?raw";
 
 const BYTES_PER_FLOAT = 4;
 
+const SIZE_MAT_4x4 = 16;
+
 async function main() {
   const font = await fetchFont();
   // Set up WebGPU
@@ -77,33 +79,15 @@ async function main() {
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
-  // Read the font data
   const text = "家";
-  const glyph = font.charToGlyph(text);
-  const curves = convertCommandsToCurves(glyph.path.commands);
-  const { xMin = 0, xMax = 0, yMin = 0, yMax = 0 } = glyph;
-
-  // convert curves into float array
-  const FLOATS_PER_CURVE = 6;
-  const curveData = new Float32Array(curves.length * FLOATS_PER_CURVE);
-  for (let i = 0; i < curves.length; i++) {
-    const curve = curves[i];
-    curveData.set(
-      [curve.x0, curve.y0, curve.x1, curve.y1, curve.x2, curve.y2],
-      FLOATS_PER_CURVE * i,
-    );
-  }
-
-  const curveBuffer = device.createBuffer({
-    size: curveData.byteLength,
-    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-  });
-  device.queue.writeBuffer(curveBuffer, 0, curveData);
-
-  const SIZE_MAT_4x4 = 16;
-  const count = text.length; // TODO: update
+  const count = text.length;
   const glyphPosData = new Float32Array(SIZE_MAT_4x4 * count);
-  for (let i = 0; i < count; i++) {
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    // Read the font data
+    const glyph = font.charToGlyph(ch);
+    const { xMin = 0, xMax = 0, yMin = 0, yMax = 0 } = glyph;
     const glyphH = yMax - yMin;
     const centerX = (xMin + xMax) / 2;
     const centerY = (yMin + yMax) / 2;
@@ -123,6 +107,27 @@ async function main() {
     const proj = mat4.inverse(ortho);
     glyphPosData.set(proj, i * SIZE_MAT_4x4);
   }
+
+  const glyph = font.charToGlyph(text);
+  const curves = convertCommandsToCurves(glyph.path.commands);
+
+  // convert curves into float array
+  const FLOATS_PER_CURVE = 6;
+  const curveData = new Float32Array(curves.length * FLOATS_PER_CURVE);
+  for (let i = 0; i < curves.length; i++) {
+    const curve = curves[i];
+    curveData.set(
+      [curve.x0, curve.y0, curve.x1, curve.y1, curve.x2, curve.y2],
+      FLOATS_PER_CURVE * i,
+    );
+  }
+
+  const curveBuffer = device.createBuffer({
+    size: curveData.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(curveBuffer, 0, curveData);
+
   const glyphPosBuffer = device.createBuffer({
     size: glyphPosData.byteLength,
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
