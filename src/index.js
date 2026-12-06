@@ -13,6 +13,9 @@ const BYTES_PER_FLOAT = 4;
 
 const SIZE_MAT_4x4 = 16;
 
+const FLOATS_PER_CURVE = 6;
+const SIZE_CURVE = 2; // see struct GlyphCurve
+
 async function main() {
   const font = await fetchFont();
   // Set up WebGPU
@@ -82,6 +85,8 @@ async function main() {
   const text = "家";
   const count = text.length;
   const glyphPosData = new Float32Array(SIZE_MAT_4x4 * count);
+  const glyphCurveData = new Uint32Array(SIZE_CURVE * count);
+  let curveData = new Float32Array();
 
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -106,22 +111,24 @@ async function main() {
     // to get from clip space to screen space
     const proj = mat4.inverse(ortho);
     glyphPosData.set(proj, i * SIZE_MAT_4x4);
+
+    // TODO: figure out mapping curve indices to curve buffer
+    const curves = convertCommandsToCurves(glyph.path.commands);
+
+    curveData = f32ArrayResize(curveData, curves.length * FLOATS_PER_CURVE);
+
+    // convert curves into float array
+    for (let j = 0; j < curves.length; j++) {
+      const curve = curves[j];
+      curveData.set(
+        [curve.x0, curve.y0, curve.x1, curve.y1, curve.x2, curve.y2],
+        FLOATS_PER_CURVE * j,
+      );
+    }
+    glyphCurveData.set([i, curves.length], i * SIZE_CURVE);
   }
 
-  const glyph = font.charToGlyph(text);
-  const curves = convertCommandsToCurves(glyph.path.commands);
-
-  // convert curves into float array
-  const FLOATS_PER_CURVE = 6;
-  const curveData = new Float32Array(curves.length * FLOATS_PER_CURVE);
-  for (let i = 0; i < curves.length; i++) {
-    const curve = curves[i];
-    curveData.set(
-      [curve.x0, curve.y0, curve.x1, curve.y1, curve.x2, curve.y2],
-      FLOATS_PER_CURVE * i,
-    );
-  }
-
+  // Write all buffer data to device queue
   const curveBuffer = device.createBuffer({
     size: curveData.byteLength,
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
@@ -133,14 +140,6 @@ async function main() {
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
   });
   device.queue.writeBuffer(glyphPosBuffer, 0, glyphPosData);
-
-  const SIZE_CURVE = 2; // see struct GlyphCurve
-  const glyphCurveData = new Uint32Array(SIZE_CURVE * count);
-  for (let i = 0; i < count; i++) {
-    // TODO: coordinate with main curve buffer
-    // to ensure writes happen to the correct place
-    glyphCurveData.set([i, curves.length], i * SIZE_CURVE);
-  }
 
   const glyphCurvesBuffer = device.createBuffer({
     size: glyphCurveData.byteLength,
@@ -395,4 +394,15 @@ function handlePanZoom(canvas, transform) {
   return () => {
     canvas.removeEventListener("wheel", handleWheel);
   };
+}
+
+/**
+ * @param {Float32Array<ArrayBufferLike>} arr
+ * @param {newSize} number
+ * @returns {Float32Array<ArrayBufferLike>}
+ */
+function f32ArrayResize(arr, newSize) {
+  const newArr = new Float32Array(newSize);
+  newArr.set(arr, 0);
+  return newArr;
 }
