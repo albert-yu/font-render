@@ -85,7 +85,7 @@ async function main() {
   const text = "家";
   const count = text.length;
   const glyphPosData = new Float32Array(SIZE_MAT_4x4 * count);
-  const glyphCurveData = new Uint32Array(SIZE_CURVE * count);
+  const curveIndices = new Uint32Array(SIZE_CURVE * count);
   let curveData = new Float32Array();
 
   for (let i = 0; i < text.length; i++) {
@@ -125,7 +125,7 @@ async function main() {
         FLOATS_PER_CURVE * j,
       );
     }
-    glyphCurveData.set([i, curves.length], i * SIZE_CURVE);
+    curveIndices.set([i, curves.length], i * SIZE_CURVE);
   }
 
   // Write all buffer data to device queue
@@ -142,10 +142,10 @@ async function main() {
   device.queue.writeBuffer(glyphPosBuffer, 0, glyphPosData);
 
   const glyphCurvesBuffer = device.createBuffer({
-    size: glyphCurveData.byteLength,
+    size: curveIndices.byteLength,
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
   });
-  device.queue.writeBuffer(glyphCurvesBuffer, 0, glyphCurveData);
+  device.queue.writeBuffer(glyphCurvesBuffer, 0, curveIndices);
 
   const module = device.createShaderModule({
     label: "main module",
