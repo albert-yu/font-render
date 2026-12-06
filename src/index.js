@@ -88,11 +88,27 @@ async function main() {
   const curveIndices = new Uint32Array(SIZE_CURVE * count);
   let curveData = new Float32Array();
 
+  /**
+   * `curveData` is a flat array, so we need to track
+   * the glyph curves we've already read
+   * @type Map<string, { curveIndex: number, curveCount: number  }>
+   */
+  const charMap = new Map();
+  let x = 0;
+
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    // Read the font data
     const glyph = font.charToGlyph(ch);
-    const { xMin = 0, xMax = 0, yMin = 0, yMax = 0 } = glyph;
+    const {
+      xMin: xMinIn = 0,
+      xMax: xMaxIn = 0,
+      yMin = 0,
+      yMax = 0,
+      advanceWidth,
+    } = glyph;
+
+    const xMin = x + xMinIn;
+    const xMax = x + xMaxIn;
     const glyphH = yMax - yMin;
     const centerX = (xMin + xMax) / 2;
     const centerY = (yMin + yMax) / 2;
@@ -112,20 +128,23 @@ async function main() {
     const proj = mat4.inverse(ortho);
     glyphPosData.set(proj, i * SIZE_MAT_4x4);
 
-    // TODO: figure out mapping curve indices to curve buffer
-    const curves = convertCommandsToCurves(glyph.path.commands);
+    if (!charMap.has(ch)) {
+      // TODO: figure out mapping curve indices to curve buffer
+      const curves = convertCommandsToCurves(glyph.path.commands);
+      curveData = f32ArrayResize(curveData, curves.length * FLOATS_PER_CURVE);
 
-    curveData = f32ArrayResize(curveData, curves.length * FLOATS_PER_CURVE);
-
-    // convert curves into float array
-    for (let j = 0; j < curves.length; j++) {
-      const curve = curves[j];
-      curveData.set(
-        [curve.x0, curve.y0, curve.x1, curve.y1, curve.x2, curve.y2],
-        FLOATS_PER_CURVE * j,
-      );
+      // convert curves into float array
+      for (let j = 0; j < curves.length; j++) {
+        const curve = curves[j];
+        curveData.set(
+          [curve.x0, curve.y0, curve.x1, curve.y1, curve.x2, curve.y2],
+          FLOATS_PER_CURVE * j,
+        );
+      }
+      curveIndices.set([i, curves.length], i * SIZE_CURVE);
     }
-    curveIndices.set([i, curves.length], i * SIZE_CURVE);
+
+    x += advanceWidth;
   }
 
   // Write all buffer data to device queue
