@@ -50,12 +50,6 @@ async function main() {
     format,
   });
 
-  // Read the font data
-  const LETTER = "家";
-  const glyph = font.charToGlyph(LETTER);
-  const curves = convertCommandsToCurves(glyph.path.commands);
-  const { xMin = 0, xMax = 0, yMin = 0, yMax = 0 } = glyph;
-
   const FLOATS_PER_VERTEX = 2;
   // biome-ignore format: preserve layout
   const vertexArray = new Float32Array([
@@ -83,6 +77,12 @@ async function main() {
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
+  // Read the font data
+  const text = "家";
+  const glyph = font.charToGlyph(text);
+  const curves = convertCommandsToCurves(glyph.path.commands);
+  const { xMin = 0, xMax = 0, yMin = 0, yMax = 0 } = glyph;
+
   // convert curves into float array
   const FLOATS_PER_CURVE = 6;
   const curveData = new Float32Array(curves.length * FLOATS_PER_CURVE);
@@ -101,9 +101,9 @@ async function main() {
   device.queue.writeBuffer(curveBuffer, 0, curveData);
 
   const SIZE_MAT_4x4 = 16;
-  const COUNT = 1; // TODO: update
-  const glyphPosData = new Float32Array(SIZE_MAT_4x4 * COUNT);
-  for (let i = 0; i < COUNT; i++) {
+  const count = text.length; // TODO: update
+  const glyphPosData = new Float32Array(SIZE_MAT_4x4 * count);
+  for (let i = 0; i < count; i++) {
     const glyphH = yMax - yMin;
     const centerX = (xMin + xMax) / 2;
     const centerY = (yMin + yMax) / 2;
@@ -130,8 +130,8 @@ async function main() {
   device.queue.writeBuffer(glyphPosBuffer, 0, glyphPosData);
 
   const SIZE_CURVE = 2; // see struct GlyphCurve
-  const glyphCurveData = new Uint32Array(SIZE_CURVE * COUNT);
-  for (let i = 0; i < COUNT; i++) {
+  const glyphCurveData = new Uint32Array(SIZE_CURVE * count);
+  for (let i = 0; i < count; i++) {
     // TODO: coordinate with main curve buffer
     // to ensure writes happen to the correct place
     glyphCurveData.set([i, curves.length], i * SIZE_CURVE);
