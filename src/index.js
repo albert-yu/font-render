@@ -87,6 +87,7 @@ async function main() {
   const glyphPosData = new Float32Array(SIZE_MAT_4x4 * count);
   const curveIndices = new Uint32Array(SIZE_CURVE * count);
   let curveData = new Float32Array();
+  let curveIndex = 0;
 
   /**
    * `curveData` is a flat array, so we need to track
@@ -129,7 +130,6 @@ async function main() {
     glyphPosData.set(proj, i * SIZE_MAT_4x4);
 
     if (!charMap.has(ch)) {
-      // TODO: figure out mapping curve indices to curve buffer
       const curves = convertCommandsToCurves(glyph.path.commands);
       curveData = f32ArrayResize(curveData, curves.length * FLOATS_PER_CURVE);
 
@@ -142,6 +142,8 @@ async function main() {
         );
       }
       curveIndices.set([i, curves.length], i * SIZE_CURVE);
+      charMap.set(ch, { curveIndex, curveCount: curves.length });
+      curveIndex += curves.length;
     }
 
     x += advanceWidth;
