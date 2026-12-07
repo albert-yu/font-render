@@ -14,6 +14,7 @@ const BYTES_PER_FLOAT = 4;
 const SIZE_MAT_4x4 = 16;
 
 const FLOATS_PER_CURVE = 6;
+const SIZE_POS = 2 * SIZE_MAT_4x4; // see struct GlyphPos
 const SIZE_CURVE = 2; // see struct GlyphCurve
 
 async function main() {
@@ -82,9 +83,9 @@ async function main() {
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
-  const text = "家";
+  const text = "你的吗";
   const count = text.length;
-  const glyphPosData = new Float32Array(SIZE_MAT_4x4 * count);
+  const glyphPosData = new Float32Array(SIZE_POS * count);
   const curveIndices = new Uint32Array(SIZE_CURVE * count);
   let curveData = new Float32Array();
   let curveIndex = 0;
@@ -100,20 +101,12 @@ async function main() {
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     const glyph = font.charToGlyph(ch);
-    const {
-      xMin: xMinIn = 0,
-      xMax: xMaxIn = 0,
-      yMin = 0,
-      yMax = 0,
-      advanceWidth,
-    } = glyph;
+    const { xMin = 0, xMax = 0, yMin = 0, yMax = 0, advanceWidth } = glyph;
 
-    const xMin = x + xMinIn;
-    const xMax = x + xMaxIn;
     const glyphH = yMax - yMin;
     const centerX = (xMin + xMax) / 2;
     const centerY = (yMin + yMax) / 2;
-    const viewHeight = glyphH * 1.5;
+    const viewHeight = glyphH * 1.2;
     const viewWidth = (viewHeight * canvas.width) / canvas.height;
 
     const ortho = mat4.ortho(
@@ -127,7 +120,9 @@ async function main() {
     // invert the ortho, since we want
     // to get from clip space to screen space
     const proj = mat4.inverse(ortho);
-    glyphPosData.set(proj, i * SIZE_MAT_4x4);
+    glyphPosData.set(proj, i * SIZE_POS);
+    const pos = mat4.translation(vec3.create(x / 1000));
+    glyphPosData.set(pos, i * SIZE_POS + SIZE_MAT_4x4);
 
     const curvesVal = charMap.get(ch);
     if (curvesVal) {
@@ -293,7 +288,7 @@ async function main() {
     pass.setVertexBuffer(0, vertexBuffer);
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, bindGroup);
-    pass.draw(6);
+    pass.draw(6, count, 0, 0);
     pass.end();
 
     const commandBuffer = encoder.finish();

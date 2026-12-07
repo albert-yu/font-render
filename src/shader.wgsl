@@ -14,6 +14,9 @@ struct Curve {
 
 struct GlyphPos {
   proj: mat4x4<f32>,
+  // position relative
+  // to each other
+  pos: mat4x4<f32>,
 }
 
 struct GlyphCurve {
@@ -42,7 +45,7 @@ struct VertexOutput {
   let glyphCurve = glyphCurves[instanceIdx];
   let pos = vec4f(input.position, 0.0, 1.0);
   let glyphPos = glyph.proj * pos;
-  output.position = uniforms.transform * pos;
+  output.position = uniforms.transform * glyph.pos * pos;
   output.glyphPos = vec2f(glyphPos.x, glyphPos.y);
   output.curveIndex = glyphCurve.curveIndex;
   output.curveCount = glyphCurve.curveCount;
