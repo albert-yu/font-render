@@ -83,7 +83,7 @@ async function main() {
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
-  const text = "你的吗";
+  const text = "你的妈";
   const count = text.length;
   const glyphPosData = new Float32Array(SIZE_POS * count);
   const curveIndices = new Uint32Array(SIZE_CURVE * count);
