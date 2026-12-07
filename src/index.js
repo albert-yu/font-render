@@ -277,6 +277,18 @@ async function main() {
     ],
   };
 
+  let frames = 0;
+
+  const resetFrames = () => {
+    frames = 0;
+  };
+  const fpsDisplay = document.querySelector("#fps");
+
+  setInterval(() => {
+    fpsDisplay.innerHTML = `FPS: ${frames}`;
+    resetFrames();
+  }, 1000);
+
   function render() {
     device.queue.writeBuffer(uniformBuffer, 0, transform);
     renderPassDescriptor.colorAttachments[0].view = context
@@ -293,6 +305,7 @@ async function main() {
 
     const commandBuffer = encoder.finish();
     device.queue.submit([commandBuffer]);
+    frames++;
     requestAnimationFrame(render);
   }
 
