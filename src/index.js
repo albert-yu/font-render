@@ -142,7 +142,7 @@ async function main() {
         const curve = curves[j];
         curveData.set(
           [curve.x0, curve.y0, curve.x1, curve.y1, curve.x2, curve.y2],
-          FLOATS_PER_CURVE * j,
+          FLOATS_PER_CURVE * (j + curveIndex),
         );
       }
       const curveCount = curves.length;
