@@ -88,7 +88,7 @@ fn computeX(x0: f32, x1: f32, x2: f32, t: f32) -> f32 {
     if (!real) {
       continue;
     }
-    if (abs(a) < 1e-5) {
+    if (abs(a) < 1e-3) {
       // a = 0, linear case,
       // B = -2b, so
       // Bt + c = 0
