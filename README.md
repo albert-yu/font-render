@@ -6,7 +6,11 @@
 Rendering a font using WebGPU and JavaScript, based
 primarily on [GreenLightning's C++/GLSL project][green-lightning].
 I've simplified it to make the core concept of generating and
-rasterizing curve data clearer.
+rasterizing curve data clearer. For instance, I skip the following:
+
+* cubic curve decomposition
+* kerning
+* antialiasing
 
 ## Development
 
