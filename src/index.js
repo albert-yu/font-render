@@ -129,7 +129,11 @@ async function main() {
     const proj = mat4.inverse(ortho);
     glyphPosData.set(proj, i * SIZE_MAT_4x4);
 
-    if (!charMap.has(ch)) {
+    const curvesVal = charMap.get(ch);
+    if (curvesVal) {
+      const { curveIndex, curveCount } = curvesVal;
+      curveIndices.set([curveIndex, curveCount], i * SIZE_CURVE);
+    } else {
       const curves = convertCommandsToCurves(glyph.path.commands);
       curveData = f32ArrayResize(curveData, curves.length * FLOATS_PER_CURVE);
 
@@ -141,8 +145,9 @@ async function main() {
           FLOATS_PER_CURVE * j,
         );
       }
-      curveIndices.set([i, curves.length], i * SIZE_CURVE);
-      charMap.set(ch, { curveIndex, curveCount: curves.length });
+      const curveCount = curves.length;
+      curveIndices.set([curveIndex, curveCount], i * SIZE_CURVE);
+      charMap.set(ch, { curveIndex, curveCount });
       curveIndex += curves.length;
     }
 
