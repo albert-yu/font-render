@@ -135,12 +135,12 @@ async function main() {
       curveIndices.set([curveIndex, curveCount], i * SIZE_CURVE);
     } else {
       const curves = convertCommandsToCurves(glyph.path.commands);
-      curveData = f32ArrayResize(curveData, curves.length * FLOATS_PER_CURVE);
 
       // convert curves into float array
       for (let j = 0; j < curves.length; j++) {
         const curve = curves[j];
-        curveData.set(
+        curveData = f32ArraySet(
+          curveData,
           [curve.x0, curve.y0, curve.x1, curve.y1, curve.x2, curve.y2],
           FLOATS_PER_CURVE * (j + curveIndex),
         );
@@ -423,8 +423,27 @@ function handlePanZoom(canvas, transform) {
 }
 
 /**
+ * Sets elements, starting at spot, dynamically resizing if needed
  * @param {Float32Array<ArrayBufferLike>} arr
- * @param {newSize} number
+ * @param {number[]} elems
+ * @param {number} offset
+ * @returns {Float32Array<ArrayBufferLike>}
+ */
+function f32ArraySet(arr, elems, offset) {
+  if (arr.length < offset + elems.length) {
+    let size = 4;
+    while (size < offset + elems.length) {
+      size *= 2;
+    }
+    arr = f32ArrayResize(arr, size);
+  }
+  arr.set(elems, offset);
+  return arr;
+}
+
+/**
+ * @param {Float32Array<ArrayBufferLike>} arr
+ * @param {number} newSize
  * @returns {Float32Array<ArrayBufferLike>}
  */
 function f32ArrayResize(arr, newSize) {
