@@ -391,10 +391,6 @@ function convertCommandsToCurves(commands) {
  * @returns {() => void} cleanup
  */
 function handlePanZoom(canvas, transform) {
-  if (navigator.maxTouchPoints > 0) {
-    // TODO: handle touch
-    return;
-  }
   /**
    * @param {WheelEvent} e
    */
