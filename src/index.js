@@ -404,7 +404,8 @@ function handlePanZoom(canvas, transform) {
    * @param {Point} center
    */
   const handleZoom = (dy, center) => {
-    const dk = 2 ** dy;
+    const ZOOM_SPEED = 0.01;
+    const dk = 2 ** (dy * ZOOM_SPEED);
 
     const scale = mat4.scaling([dk, dk, 1]);
 
@@ -428,8 +429,7 @@ function handlePanZoom(canvas, transform) {
   const handleWheel = (e) => {
     e.preventDefault();
     if (e.ctrlKey) {
-      const WHEEL_SPEED = 0.01;
-      const dy = -e.deltaY * WHEEL_SPEED;
+      const dy = -e.deltaY;
       handleZoom(dy, { x: e.clientX, y: e.clientY });
       return;
     }
@@ -501,8 +501,7 @@ function handlePanZoom(canvas, transform) {
           const dist = distance(p1, p2);
           const dy = dist - prevDist;
           const mid = midpoint(p1, p2);
-          const PINCH_SPEED = 0.005;
-          handleZoom(dy * PINCH_SPEED, mid);
+          handleZoom(dy, mid);
 
           touches = e.touches;
         }
