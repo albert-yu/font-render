@@ -391,6 +391,13 @@ function convertCommandsToCurves(commands) {
  * @returns {() => void} cleanup
  */
 function handlePanZoom(canvas, transform) {
+  const handlePan = ({ dx, dy }) => {
+    const [k] = mat4.getScaling(transform);
+    const x = dx / k;
+    const y = dy / k;
+    mat4.translate(transform, vec3.create(x, y), transform);
+  };
+
   /**
    * @param {WheelEvent} e
    */
@@ -419,14 +426,65 @@ function handlePanZoom(canvas, transform) {
       return;
     }
     const SCROLL_SPEED = 0.005;
-    const [k] = mat4.getScaling(transform);
-    const dx = (e.deltaX * -SCROLL_SPEED * 1) / k;
-    const dy = (e.deltaY * SCROLL_SPEED * 1) / k;
-    mat4.translate(transform, vec3.create(dx, dy), transform);
+
+    const dx = e.deltaX * -SCROLL_SPEED;
+    const dy = e.deltaY * SCROLL_SPEED;
+    handlePan({ dx, dy });
+  };
+
+  /**
+   * @type TouchList | null
+   */
+  let touches = null;
+
+  /**
+   * @param {TouchEvent} e
+   */
+  const handleTouchStart = (e) => {
+    e.preventDefault();
+    touches = e.touches;
+  };
+
+  /**
+   * @param {TouchEvent} e
+   */
+  const handleTouchMove = (e) => {
+    e.preventDefault();
+    switch (e.touches.length) {
+      case 1:
+        {
+          const touch = touches[0];
+          const deltaX = e.touches[0].clientX - touch.clientX;
+          const deltaY = e.touches[0].clientY - touch.clientY;
+          const PAN_ZPEED = 0.005;
+          handlePan({ dx: deltaX * PAN_ZPEED, dy: -deltaY * PAN_ZPEED });
+          touches = e.touches;
+        }
+        break;
+      case 2:
+        break;
+    }
+  };
+
+  /**
+   * @param {TouchEvent} e
+   */
+  const handleTouchEnd = (e) => {
+    e.preventDefault();
+    // could add momentum handling, but nah
+    touches = null;
   };
   canvas.addEventListener("wheel", handleWheel);
+  canvas.addEventListener("touchstart", handleTouchStart);
+  canvas.addEventListener("touchmove", handleTouchMove);
+  canvas.addEventListener("touchend", handleTouchEnd);
+  canvas.addEventListener("touchcancel", handleTouchEnd);
   return () => {
     canvas.removeEventListener("wheel", handleWheel);
+    canvas.removeEventListener("touchstart", handleTouchStart);
+    canvas.removeEventListener("touchmove", handleTouchMove);
+    canvas.removeEventListener("touchend", handleTouchEnd);
+    canvas.removeEventListener("touchcancel", handleTouchEnd);
   };
 }
 
