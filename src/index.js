@@ -400,30 +400,37 @@ function handlePanZoom(canvas, transform) {
   };
 
   /**
+   * @param {number} dy
+   * @param {Point} center
+   */
+  const handleZoom = (dy, center) => {
+    const ZOOM_SPEED = 0.01;
+    const dk = 2 ** (dy * ZOOM_SPEED);
+
+    const scale = mat4.scaling([dk, dk, 1]);
+
+    const rect = canvas.getBoundingClientRect();
+    // Map points to [-1, 1] clip space
+    const ptX = ((center.x - rect.left) / rect.width) * 2 - 1;
+    // y-axis in screen space is inverted.
+    // It increases as it goes down, but in clip space,
+    // it's the opposite.
+    const ptY = -(((center.y - rect.top) / rect.height) * 2 - 1);
+
+    const tp = mat4.translation([ptX, ptY, 0]);
+    const invTp = mat4.inverse(tp);
+    const t = mat4.multiply(tp, mat4.multiply(scale, invTp));
+    mat4.multiply(t, transform, transform);
+  };
+
+  /**
    * @param {WheelEvent} e
    */
   const handleWheel = (e) => {
     e.preventDefault();
     if (e.ctrlKey) {
       const dy = -e.deltaY;
-      const ZOOM_SPEED = 0.01;
-
-      const dk = 2 ** (dy * ZOOM_SPEED);
-
-      const scale = mat4.scaling([dk, dk, 1]);
-
-      const rect = canvas.getBoundingClientRect();
-      // Map points to [-1, 1] clip space
-      const ptX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      // y-axis in screen space is inverted.
-      // It increases as it goes down, but in clip space,
-      // it's the opposite.
-      const ptY = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-
-      const tp = mat4.translation([ptX, ptY, 0]);
-      const invTp = mat4.inverse(tp);
-      const t = mat4.multiply(tp, mat4.multiply(scale, invTp));
-      mat4.multiply(t, transform, transform);
+      handleZoom(dy, { x: e.clientX, y: e.clientY });
       return;
     }
     const SCROLL_SPEED = 0.005;
@@ -492,20 +499,9 @@ function handlePanZoom(canvas, transform) {
             y: touch2.clientY,
           };
           const dist = distance(p1, p2);
-          const ZOOM_SPEED = 0.01;
           const dy = dist - prevDist;
-          const dk = 2 ** (dy * ZOOM_SPEED);
           const mid = midpoint(p1, p2);
-          const scale = mat4.scaling([dk, dk, 1]);
-
-          const rect = canvas.getBoundingClientRect();
-          const ptX = ((mid.x - rect.left) / rect.width) * 2 - 1;
-          const ptY = -(((mid.y - rect.top) / rect.height) * 2 - 1);
-
-          const tp = mat4.translation([ptX, ptY, 0]);
-          const invTp = mat4.inverse(tp);
-          const t = mat4.multiply(tp, mat4.multiply(scale, invTp));
-          mat4.multiply(t, transform, transform);
+          handleZoom(dy, mid);
 
           touches = e.touches;
         }
