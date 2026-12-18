@@ -7,6 +7,7 @@ import shaderCode from "./shader.wgsl?raw";
 
 /**
  * @typedef {{ x0: number; y0: number; x1: number; y1: number; x2: number; y2: number }} Curve
+ * @typedef {{ x: number; y: number}} Point
  */
 
 const BYTES_PER_FLOAT = 4;
@@ -453,6 +454,9 @@ function handlePanZoom(canvas, transform) {
     switch (e.touches.length) {
       case 1:
         {
+          if (touches.length !== 1) {
+            break;
+          }
           const touch = touches[0];
           const deltaX = e.touches[0].clientX - touch.clientX;
           const deltaY = e.touches[0].clientY - touch.clientY;
@@ -462,6 +466,47 @@ function handlePanZoom(canvas, transform) {
         }
         break;
       case 2:
+        {
+          if (touches.length !== 2) {
+            break;
+          }
+          const prevTouch1 = touches[0];
+          const prevTouch2 = touches[1];
+          const prevP1 = {
+            x: prevTouch1.clientX,
+            y: prevTouch1.clientY,
+          };
+          const prevP2 = {
+            x: prevTouch2.clientX,
+            y: prevTouch2.clientY,
+          };
+          const prevDist = distance(prevP1, prevP2);
+          const touch1 = e.touches[0];
+          const touch2 = e.touches[1];
+          const p1 = {
+            x: touch1.clientX,
+            y: touch1.clientY,
+          };
+          const p2 = {
+            x: touch2.clientX,
+            y: touch2.clientY,
+          };
+          const dist = distance(p1, p2);
+          const ZOOM_SPEED = 0.01;
+          const dy = dist - prevDist;
+          const dk = 2 ** (dy * ZOOM_SPEED);
+          const mid = midpoint(p1, p2);
+          const scale = mat4.scaling([dk, dk, 1]);
+
+          const rect = canvas.getBoundingClientRect();
+          const ptX = ((mid.x - rect.left) / rect.width) * 2 - 1;
+          const ptY = -(((mid.y - rect.top) / rect.height) * 2 - 1);
+
+          const tp = mat4.translation([ptX, ptY, 0]);
+          const invTp = mat4.inverse(tp);
+          const t = mat4.multiply(tp, mat4.multiply(scale, invTp));
+          mat4.multiply(t, transform, transform);
+        }
         break;
     }
   };
@@ -516,4 +561,24 @@ function f32ArrayResize(arr, newSize) {
   const newArr = new Float32Array(newSize);
   newArr.set(arr, 0);
   return newArr;
+}
+
+/**
+ * @param {Point} p1
+ * @param {Point} p2
+ */
+function distance(p1, p2) {
+  return Math.sqrt((p1.x - p2.x) ** 2 + (p1.y - p2.y) ** 2);
+}
+
+/**
+ * @param {Point} p1
+ * @param {Point} p2
+ * @returns {Point}
+ */
+function midpoint(p1, p2) {
+  return {
+    x: (p1.x + p2.x) / 2,
+    y: (p1.y + p2.y) / 2,
+  };
 }
