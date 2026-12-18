@@ -506,6 +506,8 @@ function handlePanZoom(canvas, transform) {
           const invTp = mat4.inverse(tp);
           const t = mat4.multiply(tp, mat4.multiply(scale, invTp));
           mat4.multiply(t, transform, transform);
+
+          touches = e.touches;
         }
         break;
     }
